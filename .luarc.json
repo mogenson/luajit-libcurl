@@ -11,11 +11,13 @@
   "workspace": {
     "library": [
       "${3rd}/busted/library",
-      "${3rd}/luassert/library"
+      "${3rd}/luassert/library",
+      ".direnv/lua-libs"
     ],
     "ignoreDir": [
       ".busted",
-      ".direnv"
+      ".direnv/flake-inputs",
+      ".direnv/bin"
     ]
   },
   "files.associations": {

@@ -71,6 +71,10 @@
             shellHook = ''
               export DYLD_LIBRARY_PATH="${libPath}''${DYLD_LIBRARY_PATH:+:$DYLD_LIBRARY_PATH}"
               export LD_LIBRARY_PATH="$DYLD_LIBRARY_PATH"
+
+              mkdir -p .direnv/lua-libs
+              ln -sfn ${lua-async.packages.${system}.default}/share/lua/${pkgs.luajit.luaversion}/async.lua .direnv/lua-libs/async.lua
+              ln -sfn ${luajit-libuv.packages.${system}.default}/share/lua/${pkgs.luajit.luaversion}/libuv.lua .direnv/lua-libs/libuv.lua
             '';
           };
         }
