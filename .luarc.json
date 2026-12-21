@@ -1,0 +1,23 @@
+{
+  "runtime.version": "LuaJIT",
+  "diagnostics": {
+    "neededFileStatus": { "codestyle-check": "Any" },
+    "groupFileStatus": {
+      "strict": "Any",
+      "strong": "Any"
+    },
+    "ignoredFiles": "Disable"
+  },
+  "workspace": {
+    "library": [
+      "${3rd}/busted/library",
+      "${3rd}/luassert/library"
+    ],
+    "ignoreDir": [
+      ".busted"
+    ]
+  },
+  "files.associations": {
+    ".busted": "lua"
+  }
+}
