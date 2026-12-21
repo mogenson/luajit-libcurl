@@ -88,23 +88,23 @@ ffi.cdef([[
 
 ---@alias curl ffi.cdata*
 ---@alias curlm ffi.cdata*
----@alias callback fun(data: string|nil, err: string|nil)
+---@alias CurlCallback fun(data: string|nil, err: string|nil)
 
----@class Request
+---@class CurlRequest
 ---@field handle curl the easy handle
 ---@field data string[] chunks of the response body
----@field callback callback
+---@field callback CurlCallback
 ---@field error string? Lua error raised while receiving data
 ---@field headers ffi.cdata*? curl_slist of request headers, freed with the request
 ---@field errors ffi.cdata* error buffer curl writes failure details to
 
----@class Socket
+---@class CurlSocket
 ---@field poll Poll
 ---@field events integer libuv events the poll is started with, 0 when stopped
 ---@field perform fun(events: integer?, err: string?) poll callback
 
----@class Finished
----@field request Request
+---@class CurlFinished
+---@field request CurlRequest
 ---@field err string?
 
 ---@class curl_msg
@@ -177,9 +177,9 @@ end
 
 local curl = {
     multi = assert(libcurl.curl_multi_init()), ---@type curlm
-    sockets = {}, ---@type { [integer]: Socket }
+    sockets = {}, ---@type { [integer]: CurlSocket }
     timer = nil, ---@type Timer? created on first use, and again after the loop is shut down
-    handles = {} ---@type { [number]: Request }
+    handles = {} ---@type { [number]: CurlRequest }
 }
 
 ---First Lua error raised inside a socket or timer callback. Those callbacks run
@@ -240,7 +240,7 @@ end)
 ---Remove a request from the multi handle and free its easy handle. libcurl may
 ---call the socket and timer callbacks from here.
 ---@param addr number
----@return Request
+---@return CurlRequest
 local function release(addr)
     local request = assert(curl.handles[addr])
     curl.handles[addr] = nil
@@ -252,7 +252,7 @@ end
 jit.off(release)
 
 ---Call the callbacks of finished requests. Every callback runs even if one raises.
----@param finished Finished[]
+---@param finished CurlFinished[]
 ---@return string? error the first error raised by a callback
 local function deliver(finished)
     local first_err = nil ---@type string?
@@ -272,7 +272,7 @@ end
 ---Collect the requests that libcurl reports as done and call their callbacks
 ---@return string? error the first error raised by a callback
 local function check_multi_info()
-    local finished = {} ---@type Finished[]
+    local finished = {} ---@type CurlFinished[]
     while true do
         local msg = libcurl.curl_multi_info_read(curl.multi, int()) ---@type curl_msg?
         if msg == nil then break end
@@ -338,7 +338,7 @@ local poll_events = {
 ---@param action integer
 ---@return integer
 local function on_socket(handle, fd, action) ---@diagnostic disable-line:unused-local
-    local socket = curl.sockets[fd] ---@type Socket?
+    local socket = curl.sockets[fd] ---@type CurlSocket?
 
     if action == CURL_POLL_REMOVE then
         if socket then
@@ -410,7 +410,7 @@ end
 ---right away if the request cannot be started.
 ---@param handle curl
 ---@param url string
----@param callback callback?
+---@param callback CurlCallback?
 ---@param headers ffi.cdata*? curl_slist owned by the request from now on
 local function start(handle, url, callback, headers)
     callback = callback or function() end
@@ -444,7 +444,7 @@ end
 jit.off(start)
 
 ---Create an easy handle, or report the failure to the callback
----@param callback callback?
+---@param callback CurlCallback?
 ---@return curl?
 local function new_handle(callback)
     local handle = libcurl.curl_easy_init() ---@type curl
@@ -458,7 +458,7 @@ end
 ---Perform an HTTP GET request. Redirects are followed. A response with status
 ---400 or above fails the request, and the callback gets only the error.
 ---@param url string
----@param callback callback
+---@param callback CurlCallback
 local function get(url, callback)
     local handle = new_handle(callback)
     if handle then start(handle, url, callback) end
@@ -470,7 +470,7 @@ end
 ---the request, and the callback gets only the error.
 ---@param url string
 ---@param data string
----@param callback callback
+---@param callback CurlCallback
 ---@param content_type string? Content-Type header, e.g. "application/json". When
 ---omitted, curl sends application/x-www-form-urlencoded.
 local function post(url, data, callback, content_type)
@@ -538,7 +538,7 @@ local function shutdown()
     local addrs = {} ---@type number[]
     for addr in pairs(curl.handles) do table.insert(addrs, addr) end
 
-    local cancelled = {} ---@type Finished[]
+    local cancelled = {} ---@type CurlFinished[]
     for _, addr in ipairs(addrs) do
         table.insert(cancelled, { request = release(addr), err = "request cancelled" })
     end
