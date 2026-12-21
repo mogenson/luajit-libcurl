@@ -14,7 +14,8 @@
       "${3rd}/luassert/library"
     ],
     "ignoreDir": [
-      ".busted"
+      ".busted",
+      ".direnv"
     ]
   },
   "files.associations": {
